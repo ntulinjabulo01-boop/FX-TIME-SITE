@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trend Pulse Forex Signals</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.0.1/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.2.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.2.0/dist/chartjs-chart-financial.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#dc2626',
+                        accent: '#8b5cf6',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        .float {
+            animation: float 6s ease-in-out infinite;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .signal-marker {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 10px;
+            z-index: 10;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .buy-signal {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: 2px solid #047857;
+        }
+        .sell-signal {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border: 2px solid #b91c1c;
+        }
+        .risk-card {
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .risk-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .currency-pair {
+            transition: all 0.2s;
+        }
+        .currency-pair:hover {
+            background-color: rgba(37, 99, 235, 0.1);
+            transform: translateX(3px);
+        }
+        .active-pair {
+            background-color: rgba(37, 99, 235, 0.2);
+            border-left: 3px solid #2563eb;
+        }
+        .login-container {
+            background: linear-gradient(135deg, #1e3a8a, #7e22ce);
+            min-height: 100vh;
+        }
+        .pricing-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .pricing-card.popular {
+            border-color: #2563eb;
+            transform: scale(1.03);
+            position: relative;
+            z-index: 10;
+        }
+        .pricing-card.popular::before {
+            content: 'MOST POPULAR';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2563eb;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 2px 12px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body class="bg-light font-sans">
+    <!-- Login Page (Initially Hidden) -->
+    <div id="loginPage" class="hidden">
+        <div class="login-container flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <div class="bg-gradient-to-r from-primary to-accent text-white w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 float">
+                            <span class="text-2xl font-bold">TP</span>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-800 mb-2">Welcome Back</h1>
+                        <p class="text-gray-500">Sign in to access your Trend Pulse dashboard</p>
+                    </div>
+                    
+                    <form id="loginForm" class="space-y-6">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="email" name="email" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" placeholder="you@example.com" required>
+                        </div>
+                        
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" id="password" name="password" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" placeholder="••••••••" required>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="remember" name="remember" class="h-4 w-4 text-primary focus:ring-accent border-gray-300 rounded">
+                                <label for="remember" class="ml-2 block text-sm text-gray-700">Remember me</label>
+                            </div>
+                            <a href="#" class="text-sm font-medium text-primary hover:text-accent" id="forgotPasswordBtn">Forgot password?</a>
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-gradient-to-r from-primary to-accent text-white font-bold py-2.5 rounded-lg hover:opacity-90 transition-opacity">
+                            Sign In
+                        </button>
+                        
+                        <div class="relative my-6">
+                            <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-gray-300"></div>
+                            </div>
+                            <div class="relative flex justify-center text-sm">
+                                <span class="px-2 bg-white text-gray-500">Or continue with</span>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <button type="button" class="flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M22.56 12.25c0-.73-.06-1.44-.16-2.13H12v4.22h5.42c-.2 1.2-.77 2.21-1.61 2.96v2.85h2.55c1.5-1.37 2.36-3.32 2.36-5.57z" fill="#4285F4"/>
+                                    <path d="M12 23c2.97 0 5.46-1 7.18-2.71l-3.25-2.5c-.97.66-2.23 1.12-3.93 1.12-3.02 0-5.51-2.05-6.39-4.77H1.46v2.98C3.23 20.14 7.4 23 12 23z" fill="#34A853"/>
+                                    <path d="M5.61 14.95c-.28-.85-.44-1.76-.44-2.71 0-.95.16-1.86.44-2.71V6.57H1.46c-.1 0.63-.16 1.29-.16 1.95 0 3.43 1.72 6.35 4.15 8.04z" fill="#FBBC05"/>
+                                    <path d="M12 5.38c1.63 0 3.05.56 4.16 1.65l3.16-3.16C17.45 2.09 14.97 1 12 1 7.4 1 3.23 3.86 1.46 7.44l3.15 2.46C5.61 7.45 8.09 5.38 12 5.38z" fill="#EA4335"/>
+                                </svg>
+                                Google
+                            </button>
+                            <button type="button" class="flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 0C5.373 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+                                </svg>
+                                GitHub
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="bg-gray-50 px-8 py-6 text-center border-t">
+                    <p class="text-gray-600">Don't have an account? <a href="#" class="font-medium text-primary hover:text-accent" id="showRegisterBtn">Sign up now</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Register Page (Initially Hidden) -->
+    <div id="registerPage" class="hidden">
+        <div class="login-container flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <div class="bg-gradient-to-r from-primary to-accent text-white w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 float">
+                            <span class="text-2xl font-bold">TP</span>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-800 mb-2">Create Your Account</h1>
+                        <p class="text-gray-500">Start your journey to consistent trading</p>
+                    </div>
+                    
+                    <form id="registerForm" class="space-y-6">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="firstName" class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                                <input type="text" id="firstName" name="firstName" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+                            </div>
+                            <div>
+                                <label for="lastName" class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                                <input type="text" id="lastName" name="lastName" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="emailRegister" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="emailRegister" name="email" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+                        </div>
+                        
+                        <div>
+                            <label for="passwordRegister" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" id="passwordRegister" name="password" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required minlength="8">
+                        </div>
+                        
+                        <div>
+                            <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                            <input type="password" id="confirmPassword" name="confirmPassword" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="flex items-center h-5">
+                                <input id="terms" name="terms" type="checkbox" class="h-4 w-4 text-primary focus:ring-accent border-gray-300 rounded" required>
+                            </div>
+                            <div class="ml-3 text-sm">
+                                <label for="terms" class="font-medium text-gray-700">I agree to the <a href="#" class="text-primary hover:text-accent">Terms of Service</a> and <a href="#" class="text-primary hover:text-accent">Privacy Policy</a></label>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-gradient-to-r from-primary to-accent text-white font-bold py-2.5 rounded-lg hover:opacity-90 transition-opacity">
+                            Create Account
+                        </button>
+                        
+                        <div class="text-center text-sm text-gray-600">
+                            Already have an account? <a href="#" class="font-medium text-primary hover:text-accent" id="showLoginBtn">Sign in</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pricing Page (Initially Hidden) -->
+    <div id="pricingPage" class="hidden">
+        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen py-12">
+            <div class="container mx-auto px-4">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <span class="inline-block px-4 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium mb-4">
+                        START TODAY - 14 DAY FREE TRIAL
+                    </span>
+                    <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                        Simple, Transparent Pricing
+                    </h1>
+                    <p class="text-xl text-gray-600">
+                        Choose the plan that fits your trading style. All plans include our non-repainting Trend Pulse indicator and risk management system.
+                    </p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
+                    <!-- Basic Plan -->
+                    <div class="pricing-card bg-white rounded-2xl shadow-md overflow-hidden border border-gray-200">
+                        <div class="p-8">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">Basic</h2>
+                            <div class="mb-6">
+                                <span class="text-4xl font-bold text-gray-900">$29</span>
+                                <span class="text-gray-600">/month</span>
+                            </div>
+                            <ul class="space-y-4 mb-8">
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Basic Trend Pulse signals
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    5 Major Forex Pairs
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Risk Calculator
+                                </li>
+                                <li class="flex items-center opacity-50">
+                                    <svg class="h-5 w-5 text-gray-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                    </svg>
+                                    Advanced Chart Analysis
+                                </li>
+                                <li class="flex items-center opacity-50">
+                                    <svg class="h-5 w-5 text-gray-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                    </svg>
+                                    Signal History (30 days)
+                                </li>
+                            </ul>
+                            <button class="w-full py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors">
+                                Start 14-Day Free Trial
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Pro Plan (Popular) -->
+                    <div class="pricing-card popular bg-white rounded-2xl shadow-xl overflow-hidden border-2 border-blue-500">
+                        <div class="p-8">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">Pro <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">MOST POPULAR</span></h2>
+                            <div class="mb-6">
+                                <span class="text-4xl font-bold text-gray-900">$59</span>
+                                <span class="text-gray-600">/month</span>
+                            </div>
+                            <ul class="space-y-4 mb-8">
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Advanced Trend Pulse signals
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    15+ Forex Pairs + Gold
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Full Risk Management Suite
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Advanced Chart Analysis
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Signal History (90 days)
+                                </li>
+                            </ul>
+                            <button class="w-full py-3 bg-gradient-to-r from-primary to-accent text-white font-medium rounded-lg hover:opacity-90 transition-opacity">
+                                Start 14-Day Free Trial
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Elite Plan -->
+                    <div class="pricing-card bg-white rounded-2xl shadow-md overflow-hidden border border-gray-200">
+                        <div class="p-8">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">Elite</h2>
+                            <div class="mb-6">
+                                <span class="text-4xl font-bold text-gray-900">$99</span>
+                                <span class="text-gray-600">/month</span>
+                            </div>
+                            <ul class="space-y-4 mb-8">
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Premium Trend Pulse signals
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    All Forex Pairs + Metals + Indices
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Advanced Risk Management Suite
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Advanced Chart Analysis & Alerts
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    Unlimited Signal History
+                                </li>
+                                <li class="flex items-center">
+                                    <svg class="h-5 w-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                    1-on-1 Strategy Session (Monthly)
+                                </li>
+                            </ul>
+                            <button class="w-full py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors">
+                                Start 14-Day Free Trial
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">How It Works</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="text-center p-6 bg-blue-50 rounded-xl">
+                            <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                                1
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2">Choose Your Plan</h3>
+                            <p class="text-gray-600">Select the subscription that matches your trading goals and experience level.</p>
+                        </div>
+                        <div class="text-center p-6 bg-blue-50 rounded-xl">
+                            <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                                2
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2">Complete Payment</h3>
+                            <p class="text-gray-600">Secure checkout with credit card or PayPal. Start with 14-day free trial.</p>
+                        </div>
+                        <div class="text-center p-6 bg-blue-50 rounded-xl">
+                            <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                                3
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2">Get Instant Access</h3>
+                            <p class="text-gray-600">Your account is automatically created with login credentials sent to your email.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Initially Visible) -->
+    <div id="dashboard" class="block">
+        <!-- Header -->
+        <header class="bg-dark text-white shadow-lg">
+            <div class="container mx-auto px-4 py-5 flex flex-col md:flex-row items-center justify-between">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <div class="bg-gradient-to-r from-primary to-accent text-white w-12 h-12 rounded-xl flex items-center justify-center mr-3 shadow-lg float">
+                        <span class="text-2xl font-bold">TP</span>
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">
+                        Trend Pulse Forex Signals
+                    </h1>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <div class="bg-green-500/20 text-green-300 px-3 py-1 rounded-full flex items-center">
+                        <span class="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
+                        Live Market
+                    </div>
+                    <div class="bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full">
+                        <span class="font-semibold">Non-Repainting</span> Signals
+                    </div>
+                    <div class="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full">
+                        Risk-Managed Trades
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <!-- Left Sidebar - Currency Pairs -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6">
+                        <div class="bg-gradient-to-r from-primary to-accent p-4">
+                            <h2 class="text-white font-bold text-lg">Active Currency Pairs</h2>
+                        </div>
+                        <div class="p-3">
+                            <div class="currency-pair active-pair rounded-lg p-3 mb-2 cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="font-bold text-lg">EUR/USD</div>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">ACTIVE</span>
+                                </div>
+                                <div class="text-sm text-gray-500 mt-1">Trend Pulse Signal</div>
+                            </div>
+                            <div class="currency-pair rounded-lg p-3 mb-2 cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="font-bold text-lg">GBP/USD</div>
+                                    <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full">SELL</span>
+                                </div>
+                                <div class="text-sm text-gray-500 mt-1">1.5 hrs ago</div>
+                            </div>
+                            <div class="currency-pair rounded-lg p-3 mb-2 cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="font-bold text-lg">USD/JPY</div>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">BUY</span>
+                                </div>
+                                <div class="text-sm text-gray-500 mt-1">3.2 hrs ago</div>
+                            </div>
+                            <div class="currency-pair rounded-lg p-3 mb-2 cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="font-bold text-lg">AUD/USD</div>
+                                    <span class="bg-gray-100 text-gray-500 text-xs px-2 py-1 rounded-full">WAITING</span>
+                                </div>
+                                <div class="text-sm text-gray-500 mt-1">No signal</div>
+                            </div>
+                            <div class="currency-pair rounded-lg p-3 cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="font-bold text-lg">XAU/USD</div>
+                                    <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">GOLD</span>
+                                </div>
+                                <div class="text-sm text-gray-500 mt-1">Trend developing</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Calculator -->
+                    <div class="risk-card bg-white rounded-2xl shadow-md overflow-hidden">
+                        <div class="bg-gradient-to-r from-primary to-accent p-4">
+                            <h2 class="text-white font-bold text-lg">Risk Management Calculator</h2>
+                        </div>
+                        <div class="p-5">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-medium mb-1">Account Balance ($)</label>
+                                <input type="number" id="accountBalance" value="10000" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-medium mb-1">Risk per Trade (%)</label>
+                                <input type="range" id="riskPercent" value="1" min="0.5" max="5" step="0.5" class="w-full">
+                                <div class="flex justify-between text-sm text-gray-500 mt-1">
+                                    <span>0.5%</span>
+                                    <span>1.0%</span>
+                                    <span>2.0%</span>
+                                    <span>5.0%</span>
+                                </div>
+                                <div class="text-center mt-1 font-medium">Selected: <span id="riskValue">1.0</span>%</div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-medium mb-1">Current Pair</label>
+                                <select id="currencyPair" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <option>EUR/USD</option>
+                                    <option>GBP/USD</option>
+                                    <option>USD/JPY</option>
+                                    <option>AUD/USD</option>
+                                    <option>XAU/USD</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-medium mb-1">Entry Price</label>
+                                <input type="text" id="entryPrice" value="1.0850" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-5">
+                                <div>
+                                    <label class="block text-gray-700 text-sm font-medium mb-1">Stop Loss</label>
+                                    <input type="text" id="stopLoss" value="1.0835" class="w-full px-3 py-2 bg-blue-50 border border-blue-300 rounded-lg focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-gray-700 text-sm font-medium mb-1">Take Profit</label>
+                                    <input type="text" id="takeProfit" value="1.0880" class="w-full px-3 py-2 bg-green-50 border border-green-300 rounded-lg focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3 mb-4">
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-600">Risk Amount:</span>
+                                    <span class="font-bold text-secondary">$100.00</span>
+                                </div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-600">Position Size:</span>
+                                    <span class="font-bold text-primary">0.67 Lots</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Risk/Reward:</span>
+                                    <span class="font-bold text-accent">1:2.0</span>
+                                </div>
+                            </div>
+                            <button class="w-full bg-gradient-to-r from-primary to-accent text-white font-bold py-2.5 rounded-lg hover:opacity-90 transition-opacity">
+                                Copy Trade Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Chart Area -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                        <div class="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                            <div>
+                                <div class="flex items-center">
+                                    <h1 class="text-2xl font-bold text-dark">EUR/USD</h1>
+                                    <span class="ml-3 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">TREND PULSE ACTIVE</span>
+                                </div>
+                                <div class="text-3xl font-bold mt-2">1.0852 <span class="text-green-500 text-xl ml-2">↑ +0.12%</span></div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-3 sm:mt-0">
+                                <button class="px-4 py-2 bg-gray-100 rounded-lg font-medium hover:bg-gray-200 transition-colors">1H</button>
+                                <button class="px-4 py-2 bg-gray-100 rounded-lg font-medium hover:bg-gray-200 transition-colors">4H</button>
+                                <button class="px-4 py-2 bg-primary text-white rounded-lg font-medium">1D</button>
+                                <button class="px-4 py-2 bg-gray-100 rounded-lg font-medium hover:bg-gray-200 transition-colors">1W</button>
+                                <button class="px-4 py-2 bg-gray-100 rounded-lg font-medium hover:bg-gray-200 transition-colors">1M</button>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4">
+                            <div class="chart-container relative">
+                                <canvas id="priceChart"></canvas>
+                            </div>
+                            
+                            <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <!-- Signal Card -->
+                                <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+                                    <div class="flex items-center mb-3">
+                                        <div class="bg-green-100 text-green-800 w-10 h-10 rounded-full flex items-center justify-center mr-3">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M12 2.59998L19.53 10.12L17.42 12.23L12 6.80998L6.57996 12.23L4.46996 10.12L12 2.59998ZM12 21.41L4.46996 13.88L6.57996 11.77L12 17.19L17.42 11.77L19.53 13.88L12 21.41Z" clip-rule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <h3 class="font-bold text-lg text-green-800">LONG SIGNAL</h3>
+                                    </div>
+                                    <p class="text-gray-600 mb-4">Non-repainting Trend Pulse signal confirmed at 1.0850</p>
+                                    <div class="grid grid-cols-2 gap-2 text-sm">
+                                        <div class="bg-white p-2 rounded-lg border border-gray-100">
+                                            <div class="text-gray-500">Entry</div>
+                                            <div class="font-bold">1.0850</div>
+                                        </div>
+                                        <div class="bg-white p-2 rounded-lg border border-gray-100">
+                                            <div class="text-gray-500">Stop Loss</div>
+                                            <div class="font-bold text-red-500">1.0835</div>
+                                        </div>
+                                        <div class="bg-white p-2 rounded-lg border border-gray-100">
+                                            <div class="text-gray-500">Take Profit</div>
+                                            <div class="font-bold text-green-500">1.0880</div>
+                                        </div>
+                                        <div class="bg-white p-2 rounded-lg border border-gray-100">
+                                            <div class="text-gray-500">RR Ratio</div>
+                                            <div class="font-bold">1:2.0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Market Context -->
+                                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                                    <h3 class="font-bold text-lg text-dark mb-3">Market Context</h3>
+                                    <div class="space-y-3">
+                                        <div class="flex items-start">
+                                            <div class="bg-blue-100 text-blue-800 w-8 h-8 rounded-full flex items-center justify-center mr-3 flex-shrink-0 mt-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-medium text-gray-800">Technical Setup</h4>
+                                                <p class="text-gray-600 text-sm">Price above 50 EMA with volume confirmation. Higher high formation on 4H chart.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start">
+                                            <div class="bg-purple-100 text-purple-800 w-8 h-8 rounded-full flex items-center justify-center mr-3 flex-shrink-0 mt-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-medium text-gray-800">Volume Profile</h4>
+                                                <p class="text-gray-600 text-sm">23% above 20-day average volume. Strong buying pressure detected.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-start">
+                                            <div class="bg-yellow-100 text-yellow-800 w-8 h-8 rounded-full flex items-center justify-center mr-3 flex-shrink-0 mt-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-medium text-gray-800">Key Levels</h4>
+                                                <p class="text-gray-600 text-sm">Resistance: 1.0885 | Support: 1.0830</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Performance -->
+                                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                                    <h3 class="font-bold text-lg text-dark mb-3">Signal Performance</h3>
+                                    <div class="h-40 flex items-center justify-center mb-4">
+                                        <div class="text-center">
+                                            <div class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-green-500 to-emerald-600">87%</div>
+                                            <div class="text-gray-600 mt-1">Win Rate (Last 30 Days)</div>
+                                            <div class="mt-3">
+                                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                                    <div class="bg-gradient-to-r from-green-400 to-emerald-500 h-2.5 rounded-full" style="width: 87%"></div>
+                                                </div>
+                                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                                    <span>0%</span>
+                                                    <span>50%</span>
+                                                    <span>100%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2 text-center">
+                                        <div class="p-2 bg-gray-50 rounded-lg">
+                                            <div class="font-bold text-green-600">26</div>
+                                            <div class="text-xs text-gray-500">Wins</div>
+                                        </div>
+                                        <div class="p-2 bg-gray-50 rounded-lg">
+                                            <div class="font-bold text-red-500">4</div>
+                                            <div class="text-xs text-gray-500">Losses</div>
+                                        </div>
+                                        <div class="p-2 bg-gray-50 rounded-lg">
+                                            <div class="font-bold text-blue-600">1.8</div>
+                                            <div class="text-xs text-gray-500">Avg RR</div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 text-center">
+                                        <span class="inline-block px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm">
+                                            Consistency Score: 9.2/10
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Signal History -->
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden mt-6">
+                        <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+                            <h2 class="text-xl font-bold text-dark">Signal History (Last 7 Days)</h2>
+                            <div class="flex space-x-2">
+                                <button id="showPricing" class="px-4 py-2 bg-gradient-to-r from-primary to-accent text-white rounded-lg hover:opacity-90">
+                                    Upgrade Plan
+                                </button>
+                                <button id="logoutBtn" class="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">
+                                    Logout
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pair</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Signal</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Entry</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SL/TP</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Result</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">RR</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Today, 14:30</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">EUR/USD</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                LONG
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.0850</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.0835 / 1.0880</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-green-600 font-medium">+2.0%</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">1:2.0</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Yesterday, 09:15</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">GBP/USD</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                                SHORT
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.2685</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.2700 / 1.2655</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-green-600 font-medium">+1.5%</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">1:2.0</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2 Days Ago, 22:45</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">USD/JPY</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                LONG
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">152.30</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">152.15 / 152.60</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-red-500 font-medium">-1.0%</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">1:2.0</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">3 Days Ago, 04:20</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">EUR/USD</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                LONG
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.0820</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">1.0805 / 1.0850</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-green-600 font-medium">+2.0%</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">1:2.0</td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">4 Days Ago, 18:10</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">XAU/USD</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                                SHORT
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">2345.00</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">2348.00 / 2339.00</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-gray-500 font-medium">Pending</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">1:2.0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-dark text-white py-8 mt-10">
+            <div class="container mx-auto px-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div>
+                        <h3 class="text-xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">Trend Pulse</h3>
+                        <p class="text-gray-400 mb-4">Non-repainting signals with strict risk management. Trade with confidence using our proven methodology.</p>
+                        <div class="flex space-x-4">
+                            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clip-rule="evenodd" />
+                                </svg>
+                            </a>
+                            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84" />
+                                </svg>
+                            </a>
+                            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.236 1.531 1.236.892 1.53 2.341 1.088 2.91 0.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Key Principles</h3>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <span class="text-primary mr-2">•</span>
+                                <span class="text-gray-400">Non-repainting signals only (closed candle confirmation)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-primary mr-2">•</span>
+                                <span class="text-gray-400">Mandatory 1:2 risk-reward ratio</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-primary mr-2">•</span>
+                                <span class="text-gray-400">Maximum 1% risk per trade</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-primary mr-2">•</span>
+                                <span class="text-gray-400">Volume-confirmed momentum</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Quick Links</h3>
+                        <ul class="space-y-2">
+                            <li><a href="#" id="footerPricingLink" class="text-gray-400 hover:text-white transition-colors">Pricing & Plans</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">How It Works</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Trading Resources</a></li>
+                            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Contact Support</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="border-t border-gray-700 mt-8 pt-6 text-center text-gray-500 text-sm">
+                    <p>© 2023 Trend Pulse Forex Signals. All rights reserved.</p>
+                    <p class="mt-2 text-xs">Trading involves substantial risk of loss. This is for educational purposes only.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Page Navigation
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginPage = document.getElementById('loginPage');
+            const registerPage = document.getElementById('registerPage');
+            const pricingPage = document.getElementById('pricingPage');
+            const dashboard = document.getElementById('dashboard');
+            
+            // Show login page initially (commented out to show dashboard first)
+            // loginPage.classList.remove('hidden');
+            // dashboard.classList.add('hidden');
+            
+            // Show Register Page
+            document.getElementById('showRegisterBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                loginPage.classList.add('hidden');
+                registerPage.classList.remove('hidden');
+                pricingPage.classList.add('hidden');
+                dashboard.classList.add('hidden');
+            });
+            
+            // Show Login Page from Register
+            document.getElementById('showLoginBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                loginPage.classList.remove('hidden');
+                registerPage.classList.add('hidden');
+                pricingPage.classList.add('hidden');
+                dashboard.classList.add('hidden');
+            });
+            
+            // Show Pricing Page
+            document.getElementById('showPricing').addEventListener('click', function(e) {
+                e.preventDefault();
+                loginPage.classList.add('hidden');
+                registerPage.classList.add('hidden');
+                pricingPage.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+            });
+            
+            document.getElementById('footerPricingLink').addEventListener('click', function(e) {
+                e.preventDefault();
+                loginPage.classList.add('hidden');
+                registerPage.classList.add('hidden');
+                pricingPage.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+            });
+            
+            // Simulate login
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                // In a real app, this would validate with a server
+                if (email && password) {
+                    loginPage.classList.add('hidden');
+                    registerPage.classList.add('hidden');
+                    pricingPage.classList.add('hidden');
+                    dashboard.classList.remove('hidden');
+                    
+                    // Show success message (in real app)
+                    alert('Login successful! Welcome to Trend Pulse.');
+                }
+            });
+            
+            // Simulate registration
+            document.getElementById('registerForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = document.getElementById('emailRegister').value;
+                const password = document.getElementById('passwordRegister').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                
+                if (password !== confirmPassword) {
+                    alert('Passwords do not match!');
+                    return;
+                }
+                
+                // In a real app, this would send data to a server
+                if (email && password) {
+                    // Simulate successful registration and automatic login
+                    loginPage.classList.add('hidden');
+                    registerPage.classList.add('hidden');
+                    pricingPage.classList.add('hidden');
+                    dashboard.classList.remove('hidden');
+                    
+                    alert(`Account created successfully!\n\nYour login credentials:\nEmail: ${email}\nPassword: ********\n\nYou have been automatically logged in.`);
+                }
+            });
+            
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                loginPage.classList.remove('hidden');
+                registerPage.classList.add('hidden');
+                pricingPage.classList.add('hidden');
+                dashboard.classList.add('hidden');
+                
+                // Clear form fields
+                document.getElementById('email').value = '';
+                document.getElementById('password').value = '';
+            });
+            
+            // Forgot password
+            document.getElementById('forgotPasswordBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                alert('Password reset instructions have been sent to your email.');
+            });
+            
+            // Risk calculator updates
+            function updateRiskCalculator() {
+                const accountBalance = parseFloat(document.getElementById('accountBalance').value) || 10000;
+                const riskPercent = parseFloat(document.getElementById('riskPercent').value) || 1;
+                const entryPrice = parseFloat(document.getElementById('entryPrice').value) || 1.0850;
+                const stopLoss = parseFloat(document.getElementById('stopLoss').value) || 1.0835;
+                
+                document.getElementById('riskValue').textContent = riskPercent.toFixed(1);
+                
+                const riskAmount = accountBalance * (riskPercent / 100);
+                const pipRisk = Math.abs(entryPrice - stopLoss) * 10000;
+                const pipValue = 10; // Standard for EUR/USD
+                const positionSize = (riskAmount / (pipRisk * pipValue)).toFixed(2);
+                
+                const takeProfit = entryPrice + (entryPrice - stopLoss) * 2;
+                document.getElementById('takeProfit').value = takeProfit.toFixed(4);
+                
+                // Update risk calculator display
+                const riskElements = document.querySelectorAll('#dashboard .text-secondary');
+                if (riskElements.length > 0) {
+                    riskElements[0].textContent = `$${riskAmount.toFixed(2)}`;
+                }
+                
+                const positionElements = document.querySelectorAll('#dashboard .text-primary');
+                if (positionElements.length > 0) {
+                    positionElements[0].textContent = `${positionSize} Lots`;
+                }
+                
+                const rrElements = document.querySelectorAll('#dashboard .text-accent');
+                if (rrElements.length > 0) {
+                    rrElements[0].textContent = `1:2.0`;
+                }
+            }
+            
+            // Initial risk calculator setup
+            document.getElementById('riskPercent').addEventListener('input', updateRiskCalculator);
+            document.getElementById('accountBalance').addEventListener('input', updateRiskCalculator);
+            document.getElementById('entryPrice').addEventListener('input', updateRiskCalculator);
+            document.getElementById('stopLoss').addEventListener('input', updateRiskCalculator);
+            updateRiskCalculator();
+            
+            // Generate mock price data for EUR/USD
+            function generateMockData() {
+                const data = [];
+                let price = 1.0800;
+                const startDate = new Date();
+                startDate.setDate(startDate.getDate() - 30);
+                
+                for (let i = 0; i < 240; i++) {
+                    const date = new Date(startDate);
+                    date.setDate(date.getDate() + Math.floor(i / 8));
+                    date.setHours((i % 8) * 3);
+                    
+                    // Create trending movement with noise
+                    const trend = 0.0001 * i;
+                    const noise = (Math.random() - 0.5) * 0.002;
+                    const change = trend + noise;
+                    
+                    price += change;
+                    
+                    // Generate OHLC
+                    const open = price - change/2;
+                    const high = Math.max(open, price) + Math.random() * 0.0005;
+                    const low = Math.min(open, price) - Math.random() * 0.0005;
+                    const close = price;
+                    const volume = 1000 + Math.random() * 5000;
+                    
+                    data.push({
+                        x: date,
+                        o: open,
+                        h: high,
+                        l: low,
+                        c: close,
+                        volume: volume
+                    });
+                }
+                return data;
+            }
+
+            // Generate Trend Pulse signals
+            function generateSignals(data) {
+                const signals = [];
+                const volAvg = 20;
+                const momentumPeriod = 5;
+                
+                for (let i = volAvg + momentumPeriod + 5; i < data.length; i++) {
+                    // Volume average
+                    let volSum = 0;
+                    for (let j = 0; j < volAvg; j++) {
+                        volSum += data[i - j].volume;
+                    }
+                    const avgVolume = volSum / volAvg;
+                    
+                    // Momentum calculation
+                    let momentumSum = 0;
+                    for (let j = 0; j < momentumPeriod; j++) {
+                        const idx = i - j;
+                        const upVol = data[idx].volume > avgVolume && data[idx].c > data[idx].o;
+                        const downVol = data[idx].volume > avgVolume && data[idx].c < data[idx].o;
+                        momentumSum += upVol ? 1 : downVol ? -1 : 0;
+                    }
+                    const momentumSignal = momentumSum / momentumPeriod;
+                    
+                    // Higher High / Lower Low
+                    const higherHigh = data[i].c > data[i-2].c && data[i-1].c > data[i-3].c;
+                    const lowerLow = data[i].c < data[i-2].c && data[i-1].c < data[i-3].c;
+                    
+                    // 5-period high/low
+                    let highestHigh = 0;
+                    let lowestLow = Infinity;
+                    for (let j = 1; j <= 5; j++) {
+                        highestHigh = Math.max(highestHigh, data[i-j].h);
+                        lowestLow = Math.min(lowestLow, data[i-j].l);
+                    }
+                    
+                    const trendUp = higherHigh && data[i].c > highestHigh;
+                    const trendDown = lowerLow && data[i].c < lowestLow;
+                    
+                    // EMA 50
+                    let emaSum = 0;
+                    for (let j = 0; j < 50; j++) {
+                        emaSum += data[i-j].c;
+                    }
+                    const ema50 = emaSum / 50;
+                    
+                    // Signal conditions
+                    if (trendUp && momentumSignal > 0.3 && data[i].c > ema50) {
+                        signals.push({
+                            x: data[i].x,
+                            y: data[i].l * 0.999,
+                            type: 'buy',
+                            price: data[i].c
+                        });
+                    }
+                    
+                    if (trendDown && momentumSignal < -0.3 && data[i].c < ema50) {
+                        signals.push({
+                            x: data[i].x,
+                            y: data[i].h * 1.001,
+                            type: 'sell',
+                            price: data[i].c
+                        });
+                    }
+                }
+                return signals;
+            }
+
+            // Create chart if on dashboard
+            if (!dashboard.classList.contains('hidden')) {
+                const ctx = document.getElementById('priceChart').getContext('2d');
+                const priceData = generateMockData();
+                const signals = generateSignals(priceData);
+                
+                // Create chart
+                new Chart(ctx, {
+                    type: 'candlestick',
+                    data: {
+                        datasets: [{
+                            label: 'EUR/USD',
+                            data: priceData
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            duration: 0
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'day',
+                                    tooltipFormat: 'MMM dd, yyyy HH:mm'
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            },
+                            y: {
+                                position: 'right',
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        const data = context.dataset.data[context.dataIndex];
+                                        return [
+                                            `Open: ${data.o.toFixed(4)}`,
+                                            `High: ${data.h.toFixed(4)}`,
+                                            `Low: ${data.l.toFixed(4)}`,
+                                            `Close: ${data.c.toFixed(4)}`,
+                                            `Volume: ${Math.round(data.volume)}`
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Add signal markers
+                const chartContainer = document.querySelector('.chart-container');
+                signals.forEach(signal => {
+                    const xPos = chartContainer.offsetWidth * (signal.x - priceData[0].x) / (priceData[priceData.length-1].x - priceData[0].x);
+                    const yPos = chartContainer.offsetHeight * (1 - (signal.y - priceData[0].l) / (priceData[priceData.length-1].h - priceData[0].l));
+                    
+                    const marker = document.createElement('div');
+                    marker.className = `signal-marker ${signal.type}-signal`;
+                    marker.style.left = `${xPos}px`;
+                    marker.style.top = `${yPos}px`;
+                    marker.textContent = signal.type === 'buy' ? '↑' : '↓';
+                    chartContainer.appendChild(marker);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
